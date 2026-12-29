@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use memdiff_core::aob;
 use memdiff_core::diff::{Jump, diff, jump, overlaps};
 use memdiff_core::export::{self, Entry, hex};
-use memdiff_core::model::{Change, DiffError, Kind, Snapshot};
+use memdiff_core::model::{Change, DiffError, Kind, Section, Snapshot};
 use memdiff_core::settings::{Hotkey, Settings};
 use memdiff_win::clipboard;
 use memdiff_win::hotkey::{self, Listener};
@@ -41,6 +41,36 @@ fn mismatch(error: DiffError) -> Failure {
     }
 }
 
+fn resolve(pid: u32, jump: Jump) -> Option<u64> {
+    match jump {
+        Jump::Direct(address) => Some(address),
+        Jump::Indirect(pointer) => peek(pid, pointer, 8)
+            .and_then(|bytes| bytes.try_into().ok())
+            .map(u64::from_le_bytes),
+    }
+}
+
+fn follow(pid: u32, start: u64) -> (String, Option<String>) {
+    let mut address = start;
+    let mut path = format!("{address:X}");
+    let mut code = peek(pid, address, 256);
+    for _ in 0..4 {
+        let Some(next) = code.as_ref().and_then(|bytes| {
+            let here = Section {
+                rva: 0,
+                data: bytes.clone(),
+            };
+            jump(&[here], address, 0).and_then(|found| resolve(pid, found))
+        }) else {
+            break;
+        };
+        address = next;
+        path.push_str(&format!(" → {address:X}"));
+        code = peek(pid, address, 256);
+    }
+    (path, code.map(|bytes| hex(&bytes)))
+}
+
 fn entry(
     original: &Snapshot,
     shot: &Snapshot,
@@ -50,15 +80,12 @@ fn entry(
 ) -> Entry {
     let pattern = aob::build(&original.sections, change.rva);
     let target = match change.kind {
-        Kind::JumpRel | Kind::JumpIndirect => match jump(&shot.sections, shot.base, change.rva) {
-            Some(Jump::Direct(address)) => Some(address),
-            Some(Jump::Indirect(pointer)) => peek(shot.pid, pointer, 8)
-                .and_then(|bytes| bytes.try_into().ok())
-                .map(u64::from_le_bytes),
-            None => None,
-        },
+        Kind::JumpRel | Kind::JumpIndirect => jump(&shot.sections, shot.base, change.rva)
+            .and_then(|found| resolve(shot.pid, found)),
         Kind::Nop | Kind::Patch => None,
     };
+    let (hook_target, hook_code): (Option<String>, Option<Option<String>>) =
+        target.map(|t| follow(shot.pid, t)).unzip();
     Entry {
         feature: feature.into(),
         module: shot.module.clone(),
@@ -68,10 +95,8 @@ fn entry(
         after: hex(&change.after),
         aob_offset: pattern.as_ref().map_or(0, |p| p.offset),
         aob: pattern.map(|p| p.to_string()),
-        hook_target: target.map(|t| format!("{t:X}")),
-        hook_code: target
-            .and_then(|t| peek(shot.pid, t, 96))
-            .map(|code| hex(&code)),
+        hook_target,
+        hook_code: hook_code.flatten(),
         touches_setup,
     }
 }
