@@ -1,7 +1,6 @@
+use memdiff_core::export::Entry;
 use memdiff_core::model::{Change, Snapshot};
 use memdiff_win::process::Module;
-
-use crate::Row;
 
 #[derive(Default)]
 pub struct State {
@@ -11,7 +10,8 @@ pub struct State {
     pub a: Option<Snapshot>,
     pub b: Option<Snapshot>,
     pub prep: Vec<Change>,
-    pub features: Vec<Row>,
+    pub setup: Vec<Entry>,
+    pub features: Vec<Entry>,
     pub last: Option<usize>,
 }
 
@@ -20,6 +20,7 @@ impl State {
         self.a = None;
         self.b = None;
         self.prep.clear();
+        self.setup.clear();
         self.last = None;
     }
 }

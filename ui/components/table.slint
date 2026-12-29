@@ -14,7 +14,7 @@ export component Table inherits ListView {
     in property <[Row]> rows;
 
     for row in root.rows: HorizontalLayout {
-        height: 48px;
+        height: 88px;
         spacing: Theme.gap;
         Cell { width: 90px; font-family: Theme.font; text: row.feature; }
         Cell { width: 180px; text: (row.prep ? "* " : "") + row.place; }
@@ -23,6 +23,8 @@ export component Table inherits ListView {
             horizontal-stretch: 1;
             Cell { color: Theme.muted; text: row.before; }
             Cell { text: row.after; }
+            Cell { color: Theme.accent; text: row.aob; }
+            Cell { color: Theme.muted; text: row.hook; }
         }
     }
 }

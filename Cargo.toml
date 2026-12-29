@@ -16,6 +16,9 @@ memdiff-win = { path = "crates/win" }
 raw-window-handle = "0.6"
 slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06"] }
 
+[profile.dev.package.memdiff-core]
+opt-level = 3
+
 [profile.release]
 opt-level = "z"
 lto = true

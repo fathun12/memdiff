@@ -1,8 +1,11 @@
 use std::sync::{Arc, Mutex};
 
-use memdiff_core::diff::{diff, overlaps};
+use memdiff_core::aob;
+use memdiff_core::diff::{Jump, diff, jump, overlaps};
+use memdiff_core::export::{self, Entry, hex};
 use memdiff_core::model::{Change, DiffError, Kind, Snapshot};
-use memdiff_win::memory::snapshot;
+use memdiff_win::clipboard;
+use memdiff_win::memory::{peek, snapshot};
 use memdiff_win::process::{self, Error};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -34,35 +37,82 @@ fn mismatch(error: DiffError) -> Failure {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
-    let mut text: Vec<String> = bytes.iter().take(24).map(|b| format!("{b:02X}")).collect();
-    if bytes.len() > 24 {
-        text.push("…".into());
+fn entry(
+    original: &Snapshot,
+    shot: &Snapshot,
+    feature: &str,
+    change: &Change,
+    touches_setup: bool,
+) -> Entry {
+    let pattern = aob::build(&original.sections, change.rva);
+    let target = match change.kind {
+        Kind::JumpRel | Kind::JumpIndirect => match jump(&shot.sections, shot.base, change.rva) {
+            Some(Jump::Direct(address)) => Some(address),
+            Some(Jump::Indirect(pointer)) => peek(shot.pid, pointer, 8)
+                .and_then(|bytes| bytes.try_into().ok())
+                .map(u64::from_le_bytes),
+            None => None,
+        },
+        Kind::Nop | Kind::Patch => None,
+    };
+    Entry {
+        feature: feature.into(),
+        module: shot.module.clone(),
+        rva: change.rva,
+        kind: change.kind,
+        before: hex(&change.before),
+        after: hex(&change.after),
+        aob_offset: pattern.as_ref().map_or(0, |p| p.offset),
+        aob: pattern.map(|p| p.to_string()),
+        hook_target: target.map(|t| format!("{t:X}")),
+        hook_code: target
+            .and_then(|t| peek(shot.pid, t, 96))
+            .map(|code| hex(&code)),
+        touches_setup,
     }
-    text.join(" ")
 }
 
-fn row(module: &str, feature: &str, change: &Change, prep: bool) -> Row {
+fn short(text: &str) -> String {
+    if text.len() > 71 {
+        format!("{} …", &text[..71])
+    } else {
+        text.into()
+    }
+}
+
+fn row(e: &Entry) -> Row {
     Row {
-        feature: feature.into(),
-        place: format!("{module}+{:X}", change.rva).into(),
-        before: hex(&change.before).into(),
-        after: hex(&change.after).into(),
-        kind: match change.kind {
+        feature: e.feature.as_str().into(),
+        place: format!("{}+{:X}", e.module, e.rva).into(),
+        before: short(&e.before).into(),
+        after: short(&e.after).into(),
+        kind: match e.kind {
             Kind::Nop => 0,
             Kind::JumpRel => 1,
             Kind::JumpIndirect => 2,
             Kind::Patch => 3,
         },
-        prep,
+        prep: e.touches_setup,
+        aob: e
+            .aob
+            .as_ref()
+            .map_or(String::new(), |a| format!("AOB +{}: {a}", e.aob_offset))
+            .into(),
+        hook: e
+            .hook_target
+            .as_ref()
+            .map_or(String::new(), |t| {
+                let code = e.hook_code.as_deref().map(short).unwrap_or_default();
+                format!("→ {t}: {code}")
+            })
+            .into(),
     }
 }
 
 fn sync(app: &App, state: &State) {
     let api = app.global::<Api>();
-    let prep = state.prep.iter().map(|c| row(&state.module, "", c, false)).collect();
-    api.set_prep(model(prep));
-    api.set_features(model(state.features.clone()));
+    api.set_prep(model(state.setup.iter().map(row).collect()));
+    api.set_features(model(state.features.iter().map(row).collect()));
     api.set_target(state.module.as_str().into());
     api.set_has_a(state.a.is_some());
     api.set_has_b(state.b.is_some());
@@ -85,22 +135,41 @@ fn apply(state: &Shared, slot: i32, feature: &str, shot: Snapshot) -> Result<(),
         1 => {
             if let Some(a) = &state.a {
                 state.prep = diff(a, &shot).map_err(mismatch)?;
+                state.setup = state
+                    .prep
+                    .iter()
+                    .map(|c| entry(a, &shot, "", c, false))
+                    .collect();
                 state.b = Some(shot);
                 state.last = None;
             }
         }
         _ => {
-            if let Some(b) = &state.b {
+            if let (Some(a), Some(b)) = (&state.a, &state.b) {
                 let changes = diff(b, &shot).map_err(mismatch)?;
                 for change in &changes {
                     let touched = overlaps(change, &state.prep);
-                    state.features.push(row(&state.module, feature, change, touched));
+                    state.features.push(entry(a, &shot, feature, change, touched));
                 }
                 state.last = Some(changes.len());
             }
         }
     }
     Ok(())
+}
+
+fn save(state: &State) -> std::io::Result<String> {
+    let exe = std::env::current_exe()?;
+    let folder = exe.with_file_name("exports");
+    std::fs::create_dir_all(&folder)?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let json = export::json(&state.setup, &state.features);
+    let markdown = export::markdown(&state.setup, &state.features);
+    std::fs::write(folder.join(format!("memdiff-{stamp}.json")), json)?;
+    std::fs::write(folder.join(format!("memdiff-{stamp}.md")), markdown)?;
+    Ok(folder.display().to_string())
 }
 
 pub fn connect(app: &App) {
@@ -190,6 +259,30 @@ pub fn connect(app: &App) {
                 sync(&app, &shared.lock().unwrap());
             });
         });
+    });
+
+    let weak = app.as_weak();
+    let shared = state.clone();
+    api.on_copy_report(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let state = shared.lock().unwrap();
+        let done = clipboard::set(&export::markdown(&state.setup, &state.features));
+        app.global::<Api>().set_status(if done { 1 } else { 3 });
+    });
+
+    let weak = app.as_weak();
+    let shared = state.clone();
+    api.on_save_report(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let api = app.global::<Api>();
+        let state = shared.lock().unwrap();
+        match save(&state) {
+            Ok(folder) => {
+                api.set_saved(folder.into());
+                api.set_status(2);
+            }
+            Err(_) => api.set_status(3),
+        }
     });
 
     let weak = app.as_weak();

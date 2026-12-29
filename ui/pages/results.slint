@@ -15,6 +15,16 @@ export component ResultsPage inherits VerticalLayout {
         Button { text: @tr("Fitur"); active: !root.show-prep; clicked => { root.show-prep = false; } }
         Button { text: @tr("Persiapan"); active: root.show-prep; clicked => { root.show-prep = true; } }
         Button { text: @tr("Bersihkan fitur"); enabled: !Api.busy; clicked => { Api.clear(); } }
+        Button { text: @tr("Salin"); enabled: !Api.busy; clicked => { Api.copy-report(); } }
+        Button { text: @tr("Ekspor"); enabled: !Api.busy; clicked => { Api.save-report(); } }
+    }
+    if Api.status != 0: Text {
+        text: Api.status == 1 ? @tr("Disalin ke clipboard.")
+            : Api.status == 2 ? @tr("Tersimpan di {}", Api.saved)
+            : @tr("Gagal menyimpan atau menyalin.");
+        color: Theme.muted;
+        font-size: Theme.body-size;
+        overflow: elide;
     }
     Text {
         text: @tr("* menyentuh area yang juga berubah saat persiapan");

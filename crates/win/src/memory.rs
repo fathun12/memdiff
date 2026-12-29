@@ -51,6 +51,20 @@ fn executable_sections(header: &[u8]) -> Result<Vec<(u32, u32)>, Error> {
     Ok(found)
 }
 
+pub fn peek(pid: u32, address: u64, length: usize) -> Option<Vec<u8>> {
+    let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ;
+    let raw = unsafe { OpenProcess(access, 0, pid) };
+    if raw.is_null() {
+        return None;
+    }
+    let process = Handle(raw);
+    let room = PAGE - (address % PAGE as u64) as usize;
+    [length, length.min(room)].into_iter().find_map(|size| {
+        let mut data = vec![0; size];
+        read(&process, address, &mut data).then_some(data)
+    })
+}
+
 pub fn snapshot(pid: u32, module: &str) -> Result<Snapshot, Error> {
     let list = modules(pid)?;
     refuse_anti_cheat(&list)?;

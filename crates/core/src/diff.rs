@@ -1,6 +1,29 @@
 use std::ops::Range;
 
-use crate::model::{Change, DiffError, Kind, Snapshot};
+use crate::model::{Change, DiffError, Kind, Section, Snapshot};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Jump {
+    Direct(u64),
+    Indirect(u64),
+}
+
+pub fn jump(sections: &[Section], base: u64, rva: u32) -> Option<Jump> {
+    let section = sections
+        .iter()
+        .find(|s| rva >= s.rva && ((rva - s.rva) as usize) < s.data.len())?;
+    let code = &section.data[(rva - section.rva) as usize..];
+    let here = base + u64::from(rva);
+    let relative = |at: usize, next: u64| {
+        let bytes: [u8; 4] = code.get(at..at + 4)?.try_into().ok()?;
+        Some((here + next).wrapping_add_signed(i64::from(i32::from_le_bytes(bytes))))
+    };
+    match code {
+        [0xE9, ..] => relative(1, 5).map(Jump::Direct),
+        [0xFF, 0x25, ..] => relative(2, 6).map(Jump::Indirect),
+        _ => None,
+    }
+}
 
 pub const MERGE_GAP: usize = 8;
 

@@ -1,5 +1,5 @@
 export struct Item { id: int, label: string }
-export struct Row { feature: string, place: string, before: string, after: string, kind: int, prep: bool }
+export struct Row { feature: string, place: string, before: string, after: string, kind: int, prep: bool, aob: string, hook: string }
 
 export global Api {
     in property <[Item]> processes;
@@ -21,4 +21,8 @@ export global Api {
     callback pick-module(int);
     callback capture(int);
     callback clear();
+    callback copy-report();
+    callback save-report();
+    in property <int> status;
+    in property <string> saved;
 }
