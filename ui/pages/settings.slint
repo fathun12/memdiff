@@ -1,22 +1,52 @@
+import { ComboBox } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { Api } from "../api.slint";
+
+component Label inherits Text {
+    color: Theme.text;
+    font-size: Theme.body-size;
+    vertical-alignment: center;
+}
 
 export component SettingsPage inherits VerticalLayout {
-    alignment: center;
-    spacing: Theme.gap;
+    padding: 24px;
+    spacing: 12px;
+    alignment: start;
 
     Text {
         text: @tr("Pengaturan");
-        font-family: Theme.font;
-        font-size: Theme.heading-size;
         color: Theme.text;
-        horizontal-alignment: center;
+        font-size: Theme.heading-size;
     }
-    Text {
-        text: @tr("Hotkey dan bahasa akan tersedia di sini.");
-        font-family: Theme.font;
-        font-size: Theme.body-size;
-        color: Theme.muted;
-        horizontal-alignment: center;
-        wrap: word-wrap;
+    Label { text: @tr("Bahasa"); }
+    HorizontalLayout {
+        spacing: Theme.gap;
+        alignment: start;
+        Button { text: "Indonesia"; active: Api.language == 0; clicked => { Api.pick-language(0); } }
+        Button { text: "English"; active: Api.language == 1; clicked => { Api.pick-language(1); } }
     }
+    Label { text: @tr("Hotkey global"); }
+    for bind[slot] in Api.binds: HorizontalLayout {
+        spacing: Theme.gap;
+        alignment: start;
+        Label {
+            width: 90px;
+            text: slot == 0 ? @tr("Potret A") : slot == 1 ? @tr("Potret B") : @tr("Potret C");
+        }
+        mods := ComboBox {
+            width: 140px;
+            model: ["Ctrl+Alt", "Ctrl+Shift", "Alt+Shift"];
+            current-index: bind.mods;
+            selected => { Api.pick-hotkey(slot, self.current-index, fkey.current-index); }
+        }
+        fkey := ComboBox {
+            width: 90px;
+            model: ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"];
+            current-index: bind.key;
+            selected => { Api.pick-hotkey(slot, mods.current-index, self.current-index); }
+        }
+    }
+    if Api.hotkey-failed: Label { color: Theme.danger; text: @tr("Ada hotkey yang bentrok atau sudah dipakai aplikasi lain."); }
+    if Api.settings-failed: Label { color: Theme.danger; text: @tr("Pengaturan gagal disimpan."); }
 }

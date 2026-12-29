@@ -1,7 +1,15 @@
 export struct Item { id: int, label: string }
 export struct Row { feature: string, place: string, before: string, after: string, kind: int, prep: bool, aob: string, hook: string }
 
+export struct Bind { mods: int, key: int }
+
 export global Api {
+    in property <[Bind]> binds;
+    in property <int> language;
+    in property <bool> hotkey-failed;
+    in property <bool> settings-failed;
+    callback pick-language(int);
+    callback pick-hotkey(int, int, int);
     in property <[Item]> processes;
     in property <[Item]> modules;
     in property <[Row]> features;

@@ -1,0 +1,143 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Proses"
+msgstr "Process"
+
+msgid "Potret"
+msgstr "Capture"
+
+msgid "Hasil"
+msgstr "Results"
+
+msgid "Pengaturan"
+msgstr "Settings"
+
+msgid "Muat ulang proses"
+msgstr "Reload processes"
+
+msgid "Pilih proses dulu"
+msgstr "Pick a process first"
+
+msgid "Pilih modul"
+msgstr "Pick a module"
+
+msgid "Patch"
+msgstr "Patch"
+
+msgid "Belum ada target"
+msgstr "No target yet"
+
+msgid "Potret A ulang (selesai)"
+msgstr "Retake capture A (done)"
+
+msgid "Potret A: trainer belum dipasang"
+msgstr "Capture A: trainer not attached"
+
+msgid "Potret B ulang (selesai)"
+msgstr "Retake capture B (done)"
+
+msgid "Potret B: trainer aktif, fitur mati"
+msgstr "Capture B: trainer active, feature off"
+
+msgid "Nama fitur"
+msgstr "Feature name"
+
+msgid "Potret C: fitur menyala"
+msgstr "Capture C: feature on"
+
+msgid "Memotret..."
+msgstr "Capturing..."
+
+msgid "Pilih proses dulu."
+msgstr "Pick a process first."
+
+msgid "Mulai dari potret A."
+msgstr "Start with capture A."
+
+msgid "Potret B terbuka setelah A."
+msgstr "Capture B unlocks after A."
+
+msgid "Nyalakan satu fitur, picu efeknya, lalu potret C."
+msgstr "Turn on one feature, trigger its effect, then take capture C."
+
+msgid "Tidak ada perubahan. Hook mungkin sudah dipasang saat persiapan."
+msgstr "No changes. The hook may have been installed during setup."
+
+msgid "{} perubahan ditambahkan ke Hasil."
+msgstr "{} changes added to Results."
+
+msgid "Fitur yang hanya mengubah data tidak terdeteksi. Unity Mono dan .NET belum didukung."
+msgstr "Data-only features are not detected. Unity Mono and .NET are not supported yet."
+
+msgid "Fitur"
+msgstr "Features"
+
+msgid "Persiapan"
+msgstr "Setup"
+
+msgid "Bersihkan fitur"
+msgstr "Clear features"
+
+msgid "Salin"
+msgstr "Copy"
+
+msgid "Ekspor"
+msgstr "Export"
+
+msgid "Disalin ke clipboard."
+msgstr "Copied to clipboard."
+
+msgid "Tersimpan di {}"
+msgstr "Saved to {}"
+
+msgid "Gagal menyimpan atau menyalin."
+msgstr "Could not save or copy."
+
+msgid "* menyentuh area yang juga berubah saat persiapan"
+msgstr "* touches an area that also changed during setup"
+
+msgid "Akses ditolak. Jalankan sebagai Administrator."
+msgstr "Access denied. Run as Administrator."
+
+msgid "Proses sudah tertutup."
+msgstr "The process has closed."
+
+msgid "Modul tidak ditemukan."
+msgstr "Module not found."
+
+msgid "Header modul tidak valid."
+msgstr "Invalid module header."
+
+msgid "Gagal membaca memori di {}."
+msgstr "Could not read memory at {}."
+
+msgid "Ditolak, anti-cheat terdeteksi: {}"
+msgstr "Refused, anti-cheat detected: {}"
+
+msgid "Sesi game berbeda. Ulangi dari potret A."
+msgstr "Different game session. Start again from capture A."
+
+msgid "Susunan section berubah. Ulangi dari potret A."
+msgstr "Section layout changed. Start again from capture A."
+
+msgid "Bahasa"
+msgstr "Language"
+
+msgid "Hotkey global"
+msgstr "Global hotkeys"
+
+msgid "Potret A"
+msgstr "Capture A"
+
+msgid "Potret B"
+msgstr "Capture B"
+
+msgid "Potret C"
+msgstr "Capture C"
+
+msgid "Ada hotkey yang bentrok atau sudah dipakai aplikasi lain."
+msgstr "A hotkey conflicts or is already used by another app."
+
+msgid "Pengaturan gagal disimpan."
+msgstr "Could not save settings."

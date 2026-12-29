@@ -1,16 +1,20 @@
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use memdiff_core::aob;
 use memdiff_core::diff::{Jump, diff, jump, overlaps};
 use memdiff_core::export::{self, Entry, hex};
 use memdiff_core::model::{Change, DiffError, Kind, Snapshot};
+use memdiff_core::settings::{Hotkey, Settings};
 use memdiff_win::clipboard;
+use memdiff_win::hotkey::{self, Listener};
 use memdiff_win::memory::{peek, snapshot};
 use memdiff_win::process::{self, Error};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::state::State;
-use crate::{Api, App, Item, Row};
+use crate::{Api, App, Bind, Item, Row};
 
 type Shared = Arc<Mutex<State>>;
 type Failure = (i32, String);
@@ -172,6 +176,98 @@ fn save(state: &State) -> std::io::Result<String> {
     Ok(folder.display().to_string())
 }
 
+fn settings_path() -> std::io::Result<std::path::PathBuf> {
+    Ok(std::env::current_exe()?.with_file_name("settings.json"))
+}
+
+fn load() -> Settings {
+    settings_path()
+        .and_then(std::fs::read_to_string)
+        .map(|text| Settings::parse(&text))
+        .unwrap_or_default()
+}
+
+fn store(app: &App, settings: &Settings) {
+    let saved = settings_path().and_then(|path| std::fs::write(path, settings.to_json()));
+    app.global::<Api>().set_settings_failed(saved.is_err());
+}
+
+fn translate(app: &App, language: u8) {
+    let code = if language == 1 { "en" } else { "" };
+    let _ = slint::select_bundled_translation(code);
+    app.global::<Api>().set_language(i32::from(language));
+}
+
+fn trigger(app: &App, slot: usize) {
+    let api = app.global::<Api>();
+    let ready = match slot {
+        0 => !api.get_target().is_empty(),
+        1 => api.get_has_a(),
+        _ => api.get_has_b(),
+    };
+    if ready && !api.get_busy() {
+        api.invoke_capture(slot as i32);
+    }
+}
+
+fn listen(app: &App, settings: &Settings, listener: &mut Option<Listener>) {
+    listener.take();
+    let weak = app.as_weak();
+    let started = hotkey::listen(settings.hotkeys, move |slot| {
+        let _ = weak.upgrade_in_event_loop(move |app| trigger(&app, slot));
+    });
+    let failed = started.as_ref().is_none_or(|(_, failed)| *failed);
+    *listener = started.map(|(active, _)| active);
+    app.global::<Api>().set_hotkey_failed(failed);
+}
+
+fn preferences(app: &App) {
+    let api = app.global::<Api>();
+    let settings = Rc::new(RefCell::new(load()));
+    let listener = Rc::new(RefCell::new(None));
+
+    translate(app, settings.borrow().language);
+    let binds = settings
+        .borrow()
+        .hotkeys
+        .iter()
+        .map(|h| Bind {
+            mods: i32::from(h.modifiers),
+            key: i32::from(h.key),
+        })
+        .collect();
+    api.set_binds(model(binds));
+    listen(app, &settings.borrow(), &mut listener.borrow_mut());
+
+    let weak = app.as_weak();
+    let shared = settings.clone();
+    api.on_pick_language(move |language| {
+        let Some(app) = weak.upgrade() else { return };
+        let mut settings = shared.borrow_mut();
+        settings.language = language as u8;
+        translate(&app, settings.language);
+        store(&app, &settings);
+    });
+
+    let weak = app.as_weak();
+    api.on_pick_hotkey(move |slot, mods, key| {
+        let Some(app) = weak.upgrade() else { return };
+        let mut settings = settings.borrow_mut();
+        let Some(hotkey) = settings.hotkeys.get_mut(slot as usize) else {
+            return;
+        };
+        *hotkey = Hotkey {
+            modifiers: mods as u8,
+            key: key as u8,
+        };
+        app.global::<Api>()
+            .get_binds()
+            .set_row_data(slot as usize, Bind { mods, key });
+        listen(&app, &settings, &mut listener.borrow_mut());
+        store(&app, &settings);
+    });
+}
+
 pub fn connect(app: &App) {
     let state = Shared::default();
     let api = app.global::<Api>();
@@ -294,4 +390,5 @@ pub fn connect(app: &App) {
     });
 
     api.invoke_refresh();
+    preferences(app);
 }
