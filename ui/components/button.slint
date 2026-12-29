@@ -4,6 +4,8 @@ export component Button inherits Rectangle {
     in property <string> text;
     in property <string> icon;
     in property <bool> active;
+    in property <bool> enabled: true;
+    opacity: root.enabled ? 1 : 0.4;
     in property <color> hover-color: Theme.hover;
     in property <color> hover-text: Theme.text;
     callback clicked;
@@ -37,14 +39,17 @@ export component Button inherits Rectangle {
             font-size: Theme.body-size;
             color: Theme.text;
             vertical-alignment: center;
+            overflow: elide;
         }
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         clicked => { root.clicked(); }
     }
 
     focus := FocusScope {
+        enabled: root.enabled;
         width: 0px;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == " " {

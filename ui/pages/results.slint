@@ -1,22 +1,25 @@
 import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { Table } from "../components/table.slint";
+import { Api } from "../api.slint";
 
 export component ResultsPage inherits VerticalLayout {
-    alignment: center;
+    property <bool> show-prep;
+    padding: 24px;
+    padding-bottom: 40px;
     spacing: Theme.gap;
 
-    Text {
-        text: @tr("Belum ada hasil");
-        font-family: Theme.font;
-        font-size: Theme.heading-size;
-        color: Theme.text;
-        horizontal-alignment: center;
+    HorizontalLayout {
+        spacing: Theme.gap;
+        alignment: start;
+        Button { text: @tr("Fitur"); active: !root.show-prep; clicked => { root.show-prep = false; } }
+        Button { text: @tr("Persiapan"); active: root.show-prep; clicked => { root.show-prep = true; } }
+        Button { text: @tr("Bersihkan fitur"); enabled: !Api.busy; clicked => { Api.clear(); } }
     }
     Text {
-        text: @tr("Perubahan kode muncul setelah dua potret dibandingkan.");
-        font-family: Theme.font;
-        font-size: Theme.body-size;
+        text: @tr("* menyentuh area yang juga berubah saat persiapan");
         color: Theme.muted;
-        horizontal-alignment: center;
-        wrap: word-wrap;
+        font-size: Theme.body-size;
     }
+    Table { rows: root.show-prep ? Api.prep : Api.features; }
 }

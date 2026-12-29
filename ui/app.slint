@@ -5,6 +5,8 @@ import { ProcessPage } from "pages/process.slint";
 import { CapturePage } from "pages/capture.slint";
 import { ResultsPage } from "pages/results.slint";
 import { SettingsPage } from "pages/settings.slint";
+import { Api } from "api.slint";
+export { Api }
 
 export component App inherits Window {
     in property <bool> zoomed;
@@ -48,6 +50,23 @@ export component App inherits Window {
         if root.page == 1: CapturePage { }
         if root.page == 2: ResultsPage { }
         if root.page == 3: SettingsPage { }
+
+        if Api.error != 0: Text {
+            x: 24px;
+            y: parent.height - self.height - 12px;
+            width: parent.width - 48px;
+            color: Theme.danger;
+            font-size: Theme.body-size;
+            overflow: elide;
+            text: Api.error == 1 ? @tr("Akses ditolak. Jalankan sebagai Administrator.")
+                : Api.error == 2 ? @tr("Proses sudah tertutup.")
+                : Api.error == 3 ? @tr("Modul tidak ditemukan.")
+                : Api.error == 4 ? @tr("Header modul tidak valid.")
+                : Api.error == 5 ? @tr("Gagal membaca memori di {}.", Api.detail)
+                : Api.error == 6 ? @tr("Ditolak, anti-cheat terdeteksi: {}", Api.detail)
+                : Api.error == 7 ? @tr("Sesi game berbeda. Ulangi dari potret A.")
+                : @tr("Susunan section berubah. Ulangi dari potret A.");
+        }
     }
 
     TitleBar {

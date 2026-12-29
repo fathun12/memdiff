@@ -1,0 +1,24 @@
+export struct Item { id: int, label: string }
+export struct Row { feature: string, place: string, before: string, after: string, kind: int, prep: bool }
+
+export global Api {
+    in property <[Item]> processes;
+    in property <[Item]> modules;
+    in property <[Row]> features;
+    in property <[Row]> prep;
+    in property <int> pid: -1;
+    in property <int> module: -1;
+    in property <string> target;
+    in property <bool> busy;
+    in property <bool> has-a;
+    in property <bool> has-b;
+    in property <int> last: -1;
+    in property <int> error;
+    in property <string> detail;
+    in-out property <string> feature;
+    callback refresh();
+    callback pick-process(int);
+    callback pick-module(int);
+    callback capture(int);
+    callback clear();
+}

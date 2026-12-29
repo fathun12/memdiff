@@ -1,0 +1,28 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Row } from "../api.slint";
+
+component Cell inherits Text {
+    color: Theme.text;
+    font-family: Theme.mono;
+    font-size: Theme.body-size;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component Table inherits ListView {
+    in property <[Row]> rows;
+
+    for row in root.rows: HorizontalLayout {
+        height: 48px;
+        spacing: Theme.gap;
+        Cell { width: 90px; font-family: Theme.font; text: row.feature; }
+        Cell { width: 180px; text: (row.prep ? "* " : "") + row.place; }
+        Cell { width: 50px; text: row.kind == 0 ? "NOP" : row.kind == 1 ? "E9" : row.kind == 2 ? "FF 25" : @tr("Patch"); }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Cell { color: Theme.muted; text: row.before; }
+            Cell { text: row.after; }
+        }
+    }
+}

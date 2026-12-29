@@ -5,6 +5,9 @@ use slint::ComponentHandle;
 
 slint::include_modules!();
 
+mod controller;
+mod state;
+
 fn attach_frame(window: &slint::Window) -> bool {
     if let Ok(handle) = window.window_handle().window_handle()
         && let RawWindowHandle::Win32(win32) = handle.as_raw()
@@ -18,6 +21,7 @@ fn attach_frame(window: &slint::Window) -> bool {
 fn main() -> Result<(), slint::PlatformError> {
     let app = App::new()?;
     let weak = app.as_weak();
+    controller::connect(&app);
 
     app.on_minimize({
         let weak = weak.clone();

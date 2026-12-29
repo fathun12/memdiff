@@ -1,22 +1,45 @@
+import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { Api } from "../api.slint";
 
-export component ProcessPage inherits VerticalLayout {
-    alignment: center;
-    spacing: Theme.gap;
+export component ProcessPage inherits HorizontalLayout {
+    padding: 24px;
+    padding-bottom: 40px;
+    spacing: 16px;
 
-    Text {
-        text: @tr("Pilih proses");
-        font-family: Theme.font;
-        font-size: Theme.heading-size;
-        color: Theme.text;
-        horizontal-alignment: center;
+    VerticalLayout {
+        spacing: Theme.gap;
+        Button {
+            text: @tr("Muat ulang proses");
+            enabled: !Api.busy;
+            clicked => { Api.refresh(); }
+        }
+        ListView {
+            for item in Api.processes: Button {
+                text: item.label;
+                active: item.id == Api.pid;
+                enabled: !Api.busy;
+                clicked => { Api.pick-process(item.id); }
+            }
+        }
     }
-    Text {
-        text: @tr("Daftar game yang berjalan akan muncul di sini.");
-        font-family: Theme.font;
-        font-size: Theme.body-size;
-        color: Theme.muted;
-        horizontal-alignment: center;
-        wrap: word-wrap;
+    VerticalLayout {
+        spacing: Theme.gap;
+        Text {
+            text: Api.pid < 0 ? @tr("Pilih proses dulu") : @tr("Pilih modul");
+            color: Theme.muted;
+            font-size: Theme.body-size;
+            height: 32px;
+            vertical-alignment: center;
+        }
+        ListView {
+            for item in Api.modules: Button {
+                text: item.label;
+                active: item.id == Api.module;
+                enabled: !Api.busy;
+                clicked => { Api.pick-module(item.id); }
+            }
+        }
     }
 }

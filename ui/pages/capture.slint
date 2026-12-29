@@ -1,22 +1,52 @@
+import { LineEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { Api } from "../api.slint";
+
+component Note inherits Text {
+    color: Theme.muted;
+    font-size: Theme.body-size;
+    wrap: word-wrap;
+}
 
 export component CapturePage inherits VerticalLayout {
-    alignment: center;
-    spacing: Theme.gap;
+    padding: 24px;
+    spacing: 12px;
+    alignment: start;
 
     Text {
-        text: @tr("Potret memori");
-        font-family: Theme.font;
-        font-size: Theme.heading-size;
+        text: Api.target == "" ? @tr("Belum ada target") : Api.target;
         color: Theme.text;
-        horizontal-alignment: center;
+        font-size: Theme.heading-size;
+        overflow: elide;
     }
-    Text {
-        text: @tr("Pilih proses dulu untuk mulai memotret.");
-        font-family: Theme.font;
-        font-size: Theme.body-size;
-        color: Theme.muted;
-        horizontal-alignment: center;
-        wrap: word-wrap;
+    Button {
+        text: Api.has-a ? @tr("Potret A ulang (selesai)") : @tr("Potret A: trainer belum dipasang");
+        enabled: !Api.busy && Api.target != "";
+        clicked => { Api.capture(0); }
     }
+    Button {
+        text: Api.has-b ? @tr("Potret B ulang (selesai)") : @tr("Potret B: trainer aktif, fitur mati");
+        enabled: !Api.busy && Api.has-a;
+        clicked => { Api.capture(1); }
+    }
+    LineEdit {
+        placeholder-text: @tr("Nama fitur");
+        text <=> Api.feature;
+    }
+    Button {
+        text: @tr("Potret C: fitur menyala");
+        enabled: !Api.busy && Api.has-b;
+        clicked => { Api.capture(2); }
+    }
+    Note {
+        text: Api.busy ? @tr("Memotret...")
+            : Api.target == "" ? @tr("Pilih proses dulu.")
+            : !Api.has-a ? @tr("Mulai dari potret A.")
+            : !Api.has-b ? @tr("Potret B terbuka setelah A.")
+            : Api.last < 0 ? @tr("Nyalakan satu fitur, picu efeknya, lalu potret C.")
+            : Api.last == 0 ? @tr("Tidak ada perubahan. Hook mungkin sudah dipasang saat persiapan.")
+            : @tr("{} perubahan ditambahkan ke Hasil.", Api.last);
+    }
+    Note { text: @tr("Fitur yang hanya mengubah data tidak terdeteksi. Unity Mono dan .NET belum didukung."); }
 }

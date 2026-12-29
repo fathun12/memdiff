@@ -29,6 +29,13 @@ pub fn diff(before: &Snapshot, after: &Snapshot) -> Result<Vec<Change>, DiffErro
     Ok(changes)
 }
 
+pub fn overlaps(change: &Change, others: &[Change]) -> bool {
+    let end = |c: &Change| c.rva as usize + c.after.len();
+    others
+        .iter()
+        .any(|o| (change.rva as usize) < end(o) && (o.rva as usize) < end(change))
+}
+
 fn ranges(old: &[u8], new: &[u8]) -> Vec<Range<usize>> {
     let mut found: Vec<Range<usize>> = Vec::new();
     for (i, _) in old.iter().zip(new).enumerate().filter(|(_, (a, b))| a != b) {
