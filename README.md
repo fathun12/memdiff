@@ -1,92 +1,94 @@
 # MemDiff
 
-Aplikasi Windows untuk menemukan perubahan kode di memori game single-player saat sebuah fitur trainer (FLiNG, Wand/WeMod, atau lainnya) dinyalakan. Hasilnya bisa dipakai sebagai bahan untuk membuat trainer sendiri.
+A Windows tool that finds which code changes in a single-player game's memory when you turn on a trainer feature (FLiNG, Wand/WeMod, or others). Use the results as a starting point for your own trainer.
 
-MemDiff hanya membaca memori. Ia tidak menulis ke game, tidak menyuntikkan DLL, dan tidak membongkar file trainer.
+MemDiff only reads memory. It does not write to the game, inject DLLs, or unpack trainer files.
 
-## Batasan pemakaian
+## Scope
 
-Hanya untuk game single-player atau mode offline. Jangan dipakai pada game online atau multiplayer.
+For single-player or offline games only. Do not use it on online or multiplayer games.
 
-Pemotretan ditolak jika nama modul game atau proses yang sedang berjalan menunjukkan EasyAntiCheat atau BattlEye. Anti-cheat lain tidak dikenali, jadi tanggung jawab memilih game tetap ada padamu.
+Capturing is refused if a game module or running process name indicates EasyAntiCheat or BattlEye. Other anti-cheat systems are not detected, so choosing a safe target is your responsibility.
 
-## Kebutuhan
+## Requirements
 
-- Windows 64-bit
-- Game 64-bit
-- Hak Administrator, jika muncul pesan akses ditolak
+- 64-bit Windows
+- A 64-bit game
+- Administrator rights, if you get an access denied message
 
-## Pemasangan
+## Installation
 
-Ekstrak zip ke folder yang bisa ditulisi, lalu jalankan `memdiff.exe`. Pengaturan dan hasil ekspor disimpan di folder yang sama.
+Extract the zip to a writable folder and run `memdiff.exe`. Settings and exports are saved in the same folder.
 
-## Cara pakai
+The interface starts in Indonesian. To switch, open **Pengaturan** (Settings) and choose **English**.
 
-1. Jalankan game dan masuk ke gameplay. Jangan buka FLiNG, atau jangan tekan Play di Wand dulu.
-2. Di halaman **Proses**, pilih game. Modul bawaan adalah exe utama. Pilih modul lain jika kodenya ada di sana, misalnya `GameAssembly.dll`.
-3. Di halaman **Potret**, tekan **Potret A**.
-4. Pasang trainer dengan semua fitur mati, lalu tekan **Potret B**.
-5. Isi nama fitur, nyalakan satu fitur, picu efeknya di game, lalu tekan **Potret C**.
-6. Buka halaman **Hasil**.
+## Usage
 
-Untuk fitur berikutnya, matikan fitur sebelumnya, ambil Potret B lagi, lalu ulangi langkah 5.
+1. Start the game and get into gameplay. Do not open FLiNG or press Play in Wand yet.
+2. On the **Process** page, pick the game. The main executable is selected by default. Pick another module if the code lives there, such as `GameAssembly.dll`.
+3. On the **Capture** page, press **Capture A**.
+4. Attach the trainer with all features off, then press **Capture B**.
+5. Enter a feature name, turn on one feature, trigger its effect in game, then press **Capture C**.
+6. Open the **Results** page.
 
-Ketiga potret harus berasal dari sesi game yang sama. Jika game di-restart, pilih ulang prosesnya dan mulai dari Potret A.
+For the next feature, turn off the previous one, take Capture B again, and repeat step 5.
 
-Daftar fitur tidak terhapus saat ganti proses atau mengulang Potret A. Tekan **Bersihkan fitur** sebelum mengerjakan game lain.
+All three captures must come from the same game session. If the game restarts, pick the process again and start from Capture A.
 
-## Hotkey
+The feature list is kept when you change processes or retake Capture A. Press **Clear features** before working on another game.
 
-| Aksi | Bawaan |
+## Hotkeys
+
+| Action | Default |
 |---|---|
-| Potret A | Ctrl+Alt+F1 |
-| Potret B | Ctrl+Alt+F2 |
-| Potret C | Ctrl+Alt+F3 |
+| Capture A | Ctrl+Alt+F1 |
+| Capture B | Ctrl+Alt+F2 |
+| Capture C | Ctrl+Alt+F3 |
 
-Kombinasinya bisa diubah di halaman **Pengaturan**. Bahasa Indonesia dan Inggris juga dipilih di sana.
+You can change them on the **Settings** page.
 
-## Membaca hasil
+## Reading the results
 
-Tab **Fitur** berisi perubahan dari B ke C. Tab **Persiapan** berisi perubahan dari A ke B.
+The **Features** tab lists changes from B to C. The **Setup** tab lists changes from A to B.
 
-Byte yang berubah dengan jarak maksimal 8 byte digabung menjadi satu entri.
+Changed bytes no more than 8 bytes apart are merged into one entry.
 
-| Isi | Arti |
+| Value | Meaning |
 |---|---|
-| `NOP` | Instruksi diganti dengan `90` |
-| `E9` atau `FF 25` | Lompatan, biasanya sebuah hook. Alamat tujuan dan kodenya ikut ditampilkan |
-| `Patch` | Perubahan byte lain |
-| `AOB +n` | Pola byte asli. Titik perubahan ada `n` byte setelah awal pola |
-| `*` | Area yang juga berubah saat persiapan |
+| `NOP` | Instructions replaced with `90` |
+| `E9` or `FF 25` | A jump, usually a hook. Its target address and code are shown |
+| `Patch` | Any other byte change |
+| `AOB +n` | Pattern of the original bytes. The change starts `n` bytes into the pattern |
+| `*` | The area also changed during setup |
 
-AOB dibuat dari Potret A, dimulai di batas instruksi, dan unik di modul pada saat dipotret. Jika tidak bisa dibuat unik dalam 64 byte, AOB tidak ditampilkan.
+The AOB is built from Capture A, starts on an instruction boundary, and is unique within the module at capture time. No AOB is shown if a unique one cannot be built within 64 bytes.
 
-Tabel memotong deretan byte yang panjang. Gunakan **Salin** (Markdown) atau **Ekspor** (JSON dan Markdown, ke folder `exports`) untuk isi lengkapnya.
+The table truncates long byte strings. Use **Copy** (Markdown) or **Export** (JSON and Markdown, saved to the `exports` folder) to get them in full.
 
-## Yang tidak bisa dideteksi
+## Limitations
 
-- Fitur yang hanya mengubah data, seperti menulis nilai atau saklar.
-- Kode JIT pada game Unity Mono atau .NET.
+- Features that only change data, such as writing a value or a flag, are not detected.
+- JIT code in Unity Mono or .NET games is not supported.
 
-Jika Potret C tidak menemukan perubahan, hook mungkin sudah dipasang saat persiapan. Periksa tab **Persiapan**.
+If Capture C finds no changes, the hook may have been installed during setup. Check the **Setup** tab.
 
-## Teruji
+## Tested
 
-Potret, diff, AOB, dan pembacaan hook sudah diuji pada Ghost of Tsushima (PC, offline). AOB tetap ditemukan setelah game di-restart. Game lain belum diuji.
+Capture, diff, AOB, and hook reading were tested on Ghost of Tsushima (PC, offline). AOBs were still found after restarting the game. Other games are untested.
 
-## Build dari sumber
+## Building from source
 
-Butuh Rust stable dan MSVC Build Tools beserta Windows SDK.
+Requires stable Rust and MSVC Build Tools with the Windows SDK.
 
 ```powershell
 cargo test --workspace
 cargo build --release
 ```
 
-Hasilnya ada di `target\release\memdiff.exe`.
+The output is `target\release\memdiff.exe`.
 
-## Lisensi
+## License
 
 [![Made with Slint](https://github.com/slint-ui/slint/blob/master/logo/MadeWithSlint-logo-whitebg.png?raw=true)](https://slint.dev)
 
-Antarmuka dibuat dengan Slint di bawah Slint Royalty-free License 2.0. Kode MemDiff sendiri belum diberi lisensi terbuka.
+The interface is built with Slint under the Slint Royalty-free License 2.0. MemDiff's own code has not been released under an open source license.
