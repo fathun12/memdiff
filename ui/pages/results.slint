@@ -1,0 +1,22 @@
+import { Theme } from "../theme.slint";
+
+export component ResultsPage inherits VerticalLayout {
+    alignment: center;
+    spacing: Theme.gap;
+
+    Text {
+        text: @tr("Belum ada hasil");
+        font-family: Theme.font;
+        font-size: Theme.heading-size;
+        color: Theme.text;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: @tr("Perubahan kode muncul setelah dua potret dibandingkan.");
+        font-family: Theme.font;
+        font-size: Theme.body-size;
+        color: Theme.muted;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}

@@ -1,0 +1,62 @@
+import { Theme } from "theme.slint";
+import { TitleBar } from "components/titlebar.slint";
+import { Sidebar } from "components/sidebar.slint";
+import { ProcessPage } from "pages/process.slint";
+import { CapturePage } from "pages/capture.slint";
+import { ResultsPage } from "pages/results.slint";
+import { SettingsPage } from "pages/settings.slint";
+
+export component App inherits Window {
+    in property <bool> zoomed;
+    callback minimize;
+    callback toggle-maximize;
+    callback close-window;
+
+    property <int> page;
+    property <bool> sidebar-open: true;
+
+    title: "MemDiff";
+    preferred-width: 960px;
+    preferred-height: 640px;
+    min-width: 760px;
+    min-height: 520px;
+    background: Theme.surface;
+
+    sidebar := Sidebar {
+        x: 0px;
+        width: root.sidebar-open ? 220px : 0px;
+        height: parent.height;
+        visible: self.width > 0px;
+        page <=> root.page;
+        animate width { duration: 150ms; easing: ease-out; }
+    }
+
+    Rectangle {
+        x: sidebar.width;
+        width: 1px;
+        height: parent.height;
+        background: root.sidebar-open ? Theme.line : transparent;
+    }
+
+    Rectangle {
+        x: sidebar.width + 1px;
+        y: Theme.title-height;
+        width: parent.width - self.x;
+        height: parent.height - self.y;
+
+        if root.page == 0: ProcessPage { }
+        if root.page == 1: CapturePage { }
+        if root.page == 2: ResultsPage { }
+        if root.page == 3: SettingsPage { }
+    }
+
+    TitleBar {
+        y: 0px;
+        width: parent.width;
+        zoomed: root.zoomed;
+        toggle-sidebar => { root.sidebar-open = !root.sidebar-open; }
+        minimize => { root.minimize(); }
+        toggle-maximize => { root.toggle-maximize(); }
+        close-window => { root.close-window(); }
+    }
+}

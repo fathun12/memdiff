@@ -13,6 +13,8 @@ edition.workspace = true
 [dependencies]
 memdiff-core = { path = "crates/core" }
 memdiff-win = { path = "crates/win" }
+raw-window-handle = "0.6"
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06"] }
 
 [profile.release]
 opt-level = "z"
@@ -20,3 +22,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[build-dependencies]
+slint-build = "1.19.1"

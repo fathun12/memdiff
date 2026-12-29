@@ -1,0 +1,22 @@
+import { Theme } from "../theme.slint";
+import { Button } from "button.slint";
+
+export component Sidebar inherits Rectangle {
+    in-out property <int> page;
+
+    background: Theme.sidebar;
+    clip: true;
+
+    VerticalLayout {
+        padding: Theme.gap;
+        padding-top: Theme.title-height + Theme.gap;
+        spacing: 2px;
+        alignment: start;
+
+        for label[index] in [@tr("Proses"), @tr("Potret"), @tr("Hasil"), @tr("Pengaturan")]: Button {
+            text: label;
+            active: root.page == index;
+            clicked => { root.page = index; }
+        }
+    }
+}

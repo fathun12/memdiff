@@ -1,0 +1,47 @@
+import { Theme } from "../theme.slint";
+import { Button } from "button.slint";
+
+export component TitleBar inherits Rectangle {
+    in property <bool> zoomed;
+    callback toggle-sidebar;
+    callback minimize;
+    callback toggle-maximize;
+    callback close-window;
+
+    height: Theme.title-height;
+
+    Button {
+        x: 8px;
+        y: 4px;
+        width: 36px;
+        height: 32px;
+        icon: "\u{E700}";
+        clicked => { root.toggle-sidebar(); }
+    }
+
+    HorizontalLayout {
+        x: parent.width - self.width;
+        width: 138px;
+
+        Button {
+            width: 46px;
+            border-radius: 0px;
+            icon: "\u{E921}";
+            clicked => { root.minimize(); }
+        }
+        Button {
+            width: 46px;
+            border-radius: 0px;
+            icon: root.zoomed ? "\u{E923}" : "\u{E922}";
+            clicked => { root.toggle-maximize(); }
+        }
+        Button {
+            width: 46px;
+            border-radius: 0px;
+            icon: "\u{E8BB}";
+            hover-color: Theme.danger;
+            hover-text: white;
+            clicked => { root.close-window(); }
+        }
+    }
+}

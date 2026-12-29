@@ -1,0 +1,22 @@
+import { Theme } from "../theme.slint";
+
+export component SettingsPage inherits VerticalLayout {
+    alignment: center;
+    spacing: Theme.gap;
+
+    Text {
+        text: @tr("Pengaturan");
+        font-family: Theme.font;
+        font-size: Theme.heading-size;
+        color: Theme.text;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: @tr("Hotkey dan bahasa akan tersedia di sini.");
+        font-family: Theme.font;
+        font-size: Theme.body-size;
+        color: Theme.muted;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
